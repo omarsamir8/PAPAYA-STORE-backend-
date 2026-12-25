@@ -1,7 +1,6 @@
 const User = require('../Models/User');
 const AppError = require('../utils/appError');
-const cloudinary = require('../utils/cloudinary');
-const fs = require('fs/promises');
+const uploadBufferToCloudinary = require('../utils/uploadImage');
 
 exports.getMe = async (req, res, next) => {
   try {
@@ -15,12 +14,8 @@ exports.updateMe = async (req, res, next) => {
     const allowed = ['name', 'email', 'phone'];
     const updates = Object.fromEntries(Object.entries(req.body).filter(([key]) => allowed.includes(key)));
     if (req.file) {
-      try {
-        const image = await cloudinary.uploader.upload(req.file.path, { folder: 'papaya/users' });
-        updates.photo = image.secure_url;
-      } finally {
-        await fs.unlink(req.file.path).catch(() => {});
-      }
+      const image = await uploadBufferToCloudinary(req.file.buffer, { folder: 'papaya/users' });
+      updates.photo = image.secure_url;
     }
     const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true, runValidators: true });
     res.status(200).json({ status: 'success', data: { user } });

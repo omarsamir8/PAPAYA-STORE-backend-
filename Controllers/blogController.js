@@ -1,15 +1,10 @@
 const BlogPost = require('../Models/BlogPost');
 const slugify = require('slugify');
-const cloudinary = require('../utils/cloudinary');
-const fs = require('fs/promises');
+const uploadBufferToCloudinary = require('../utils/uploadImage');
 
 async function uploadImage(file) {
-  try {
-    const image = await cloudinary.uploader.upload(file.path, { folder: 'papaya/blog' });
-    return image.secure_url;
-  } finally {
-    await fs.unlink(file.path).catch(() => {});
-  }
+  const image = await uploadBufferToCloudinary(file.buffer, { folder: 'papaya/blog' });
+  return image.secure_url;
 }
 
 function escapeRegex(value) {

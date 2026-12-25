@@ -1,4 +1,4 @@
-const cloudinary = require('../utils/cloudinary');
+const uploadBufferToCloudinary = require('../utils/uploadImage');
 const Product = require('../Models/Product');
 const Category = require('../Models/Category');
 const slugify = require('slugify');
@@ -12,7 +12,7 @@ exports.createProduct = async (req, res, next) => {
       });
     }
 
-    const result = await cloudinary.uploader.upload(req.file.path);
+    const result = await uploadBufferToCloudinary(req.file.buffer, { folder: 'papaya/products' });
     const product = await Product.create({
       name: req.body.name,
       description: req.body.description,
@@ -40,7 +40,7 @@ exports.updateProduct = async (req, res, next) => {
   try {
     const updates = { ...req.body };
     if (req.file) {
-      const result = await cloudinary.uploader.upload(req.file.path);
+      const result = await uploadBufferToCloudinary(req.file.buffer, { folder: 'papaya/products' });
       updates.image = result.secure_url;
     }
     if (updates.name) updates.slug = slugify(updates.name, { lower: true });

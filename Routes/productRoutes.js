@@ -9,8 +9,14 @@ router.get('/admin/all', protect, isAdmin, (req, res, next) => {
   next();
 }, productController.getAllProducts);
 
-// Cloudinary uploads from a local temporary file, so use disk storage here.
-const upload = multer({ dest: 'uploads/' });
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024 },
+  fileFilter: (req, file, callback) => {
+    if (!file.mimetype.startsWith('image/')) return callback(new Error('Please upload an image file.'));
+    callback(null, true);
+  },
+});
 router.get('/', productController.getAllProducts);
 router.get('/special/:id', productController.getSpecialProduct);
 

@@ -5,7 +5,7 @@ const { protect, isAdmin } = require('../utils/authorization');
 const multer = require('multer');
 
 const upload = multer({
-  dest: 'uploads/',
+  storage: multer.memoryStorage(),
   limits: { fileSize: 8 * 1024 * 1024 },
   fileFilter: (req, file, callback) => {
     if (!file.mimetype.startsWith('image/')) {
