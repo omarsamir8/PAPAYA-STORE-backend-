@@ -6,6 +6,7 @@ const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
 const hpp = require('hpp');
 const AppError = require('./utils/appError');
+const connectDatabase = require('./utils/connectDatabase');
 
 // CORS must run before security headers, rate limiting, and routes so browser
 // preflight requests and error responses carry the appropriate CORS headers.
@@ -65,6 +66,13 @@ app.use('/api', limiter);
 
 // body parser, reading data from body into req.body
 app.use(express.json({ limit: '10kb' }));
+
+// Vercel loads the exported Express app directly, so database initialization
+// must happen in the request path instead of relying only on server.js.
+app.use('/api', async (req, res, next) => {
+  await connectDatabase();
+  next();
+});
 
 // Data sanitization against NoSQL query injection (Express 5 compatible).
 // express-mongo-sanitize 2.x assigns to req.query, which is read-only in Express 5.

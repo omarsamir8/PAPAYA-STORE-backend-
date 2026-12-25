@@ -1,11 +1,7 @@
-const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 dotenv.config({ path: './config.env' });
 const app = require('./app');
-// connection database
-mongoose.connect(process.env.MONGO_URL).then((con) => {
-  console.log('DB connection successful');
-});
+const connectDatabase = require('./utils/connectDatabase');
 
 process.on('uncaughtException', (err) => {
   console.log('UNCAUGHT EXCEPTION! Shutting down...');
@@ -14,14 +10,23 @@ process.on('uncaughtException', (err) => {
 });
 
 const port = process.env.PORT || 9000;
-const server = app.listen(port, () => {
-  console.log(`Server is running on port ${port}...`);
-});
+let server;
+
+connectDatabase()
+  .then(() => {
+    console.log('DB connection successful');
+    server = app.listen(port, () => {
+      console.log(`Server is running on port ${port}...`);
+    });
+  })
+  .catch((err) => {
+    console.error('Database connection failed:', err.message);
+    process.exit(1);
+  });
 
 process.on('unhandledRejection', (err) => {
   console.log('UNHANDLED REJECTION! Shutting down...');
   console.log(err.name, err.message);
-  server.close(() => {
-    process.exit(1);
-  });
+  if (server) server.close(() => process.exit(1));
+  else process.exit(1);
 });
