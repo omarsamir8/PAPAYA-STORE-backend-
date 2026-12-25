@@ -17,6 +17,7 @@ const sendEmail = async (options) => {
     replyTo: options.replyTo,
     subject: options.subject,
     text: options.message,
+    html: options.html,
   };
 
   // 3) Send email
