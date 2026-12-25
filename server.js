@@ -13,7 +13,7 @@ process.on('uncaughtException', (err) => {
   process.exit(1);
 });
 
-const port = process.env.PORT;
+const port = process.env.PORT || 9000;
 const server = app.listen(port, () => {
   console.log(`Server is running on port ${port}...`);
 });

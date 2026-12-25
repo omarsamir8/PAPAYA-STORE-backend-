@@ -7,6 +7,29 @@ const helmet = require('helmet');
 const hpp = require('hpp');
 const AppError = require('./utils/appError');
 
+// CORS must run before security headers, rate limiting, and routes so browser
+// preflight requests and error responses carry the appropriate CORS headers.
+const configuredOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+const allowedOrigins = new Set(['http://localhost:3000', ...configuredOrigins]);
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.has(origin.replace(/\/$/, ''))) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Vary', 'Origin');
+  }
+
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
 // Routes
 const authRoutes = require('./Routes/authRouter');
 const categoryRoutes = require('./Routes/categoryRoutes');
@@ -42,26 +65,6 @@ app.use('/api', limiter);
 
 // body parser, reading data from body into req.body
 app.use(express.json({ limit: '10kb' }));
-
-// Frontend is a separate Next.js app; allow its configured origin to call the API.
-app.use((req, res, next) => {
-  const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:3000';
-  const origin = req.headers.origin;
-  if (origin === allowedOrigin) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-    res.setHeader(
-      'Access-Control-Allow-Headers',
-      'Content-Type, Authorization',
-    );
-    res.setHeader(
-      'Access-Control-Allow-Methods',
-      'GET, POST, PATCH, PUT, DELETE, OPTIONS',
-    );
-  }
-  if (req.method === 'OPTIONS') return res.sendStatus(204);
-  next();
-});
 
 // Data sanitization against NoSQL query injection (Express 5 compatible).
 // express-mongo-sanitize 2.x assigns to req.query, which is read-only in Express 5.
