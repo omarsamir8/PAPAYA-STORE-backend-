@@ -2,6 +2,7 @@ const Order = require('../Models/Order');
 const Cart = require('../Models/Cart');
 const Product = require('../Models/Product');
 const Coupon = require('../Models/Coupon');
+const { isValidPhoneNumber } = require('libphonenumber-js/max');
 
 const getPagination = (query) => {
   const page = Math.max(1, parseInt(query.page, 10) || 1);
@@ -136,6 +137,25 @@ exports.createOrder = async (req, res, next) => {
 
   try {
     const { shippingAddress, paymentMethod, couponCode } = req.body;
+    const normalizedPhone =
+      typeof shippingAddress?.phone === 'string'
+        ? shippingAddress.phone.replace(/[\s().-]/g, '')
+        : '';
+    if (!isValidPhoneNumber(normalizedPhone)) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Enter a complete valid phone number with its country code.',
+      });
+    }
+    if (paymentMethod && paymentMethod !== 'cash') {
+      return res.status(400).json({
+        status: 'fail',
+        message:
+          paymentMethod === 'card'
+            ? 'Card payments are temporarily unavailable.'
+            : 'Invalid payment method.',
+      });
+    }
     const cart = await Cart.findOne({ user: req.user._id });
 
     if (!cart || cart.items.length === 0) {
@@ -236,8 +256,8 @@ exports.createOrder = async (req, res, next) => {
       shippingCost,
       couponCode: appliedCouponCode,
       totalPrice: finalTotal,
-      shippingAddress,
-      paymentMethod,
+      shippingAddress: { ...shippingAddress, phone: normalizedPhone },
+      paymentMethod: 'cash',
     });
 
     cart.items = [];
